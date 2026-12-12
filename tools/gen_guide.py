@@ -1758,14 +1758,25 @@ def _routes_sections(bus):
                 row = [f'<span class="nw">{esc(r.get("no"))}</span>', esc(dir_txt)]
                 if has_time:
                     first, last = r.get("first"), r.get("last")
-                    if first and last and first != last:
-                        span = f'<span class="nw">{esc(first)}~{esc(last)}</span>'
+                    if first and last:
+                        span = (f'<span class="nw">{esc(first)}~{esc(last)}</span>' if first != last
+                                else f'<span class="nw">{esc(first)}</span>')
+                    elif first:
+                        span = f'<span class="nw">{esc(first)}</span> · 막차 TAGO 미제공'
+                    elif last:
+                        span = f'<span class="nw">{esc(last)}</span> · 첫차 TAGO 미제공'
                     else:
-                        span = f'<span class="nw">{esc(first or last or "")}</span>'
+                        # TAGO에 출발 시각이 없는 노선 — 빈 칸 대신 안내 문구
+                        span = "첫차·막차 TAGO 미제공"
                     row.append(span)
                 rows.append(row)
             kinds = {r.get("tp") for r in lst if r.get("tp")}
             note = "첫차·막차는 기점 출발 기준입니다. 출발 시각은 교통 상황에 따라 달라질 수 있습니다."
+            if any(str(r.get("last") or "") == "00:00" for r in lst):
+                note += " 막차 00:00은 자정(익일 0시) 출발입니다."
+            if any(not (r.get("first") and r.get("last")) for r in lst):
+                note += (" TAGO(국가대중교통정보센터) 노선정보에 출발 시각이 등록되지 않은 노선은"
+                         " ‘TAGO 미제공’으로 적었으니 정류장 시간표나 실시간 버스 위치로 확인하세요.")
             if len(kinds) == 1:
                 note = f"전 노선 {next(iter(kinds))}입니다. " + note
             if not has_time:
