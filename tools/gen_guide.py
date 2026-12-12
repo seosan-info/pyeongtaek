@@ -365,6 +365,12 @@ def _event_end_day(period) -> str:
     return f"{int(y):04d}-{int(m):02d}-{int(d):02d}"
 
 
+def _build_today() -> str:
+    """빌드일(한국 시간 오늘) YYYY-MM-DD. 사이트 화면의 EV_TODAY 필터와 같은 날짜 기준을 쓴다."""
+    from datetime import datetime, timedelta, timezone
+    return datetime.now(timezone(timedelta(hours=9))).strftime("%Y-%m-%d")
+
+
 class Site:
     def __init__(self, repo: Path):
         self.repo = repo
@@ -391,8 +397,8 @@ class Site:
                            if (p.get("n"), p.get("addr")) not in {(q.get("n"), q.get("addr")) for q in self.park}]
         self.kids = [k for k in (self.data.get("kids") or []) if isinstance(k, dict)]
         # 이미 끝난 행사는 정적 가이드에서도 넣지 않는다 — 사이트의 EV_TODAY 필터와 같은 기준.
-        #   period 의 마지막 날짜가 배포일(meta.updated)보다 이전이면 지난 행사, 날짜가 없으면(연중·상설) 남긴다.
-        today = self.updated or ""
+        #   period 의 마지막 날짜가 빌드일(한국 시간 오늘)보다 이전이면 지난 행사, 날짜가 없으면(연중·상설) 남긴다.
+        today = _build_today() or (self.updated or "")
         self.events = [e for e in (self.data.get("events") or []) if isinstance(e, dict)
                        and not (today and (_event_end_day(e.get("period")) or today) < today)]
         deals = self.data.get("deals") or {}
